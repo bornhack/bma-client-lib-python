@@ -16,5 +16,6 @@ repos:
           - "exifread"
           - "httpx"
           - "pillow"
+          - "nobodywho"
         exclude: "tests/.*"
 ...

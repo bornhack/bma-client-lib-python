@@ -19,6 +19,7 @@ dependencies = [
     "pillow==11.0.0",
     "python-magic==0.4.27",
     "PyMuPDF==1.25.1",
+    "nobodywho==6.0.0",
 ]
 name = "bma-client-lib"
 description = "BornHack Media Archive Client Library"
