@@ -365,7 +365,23 @@ class BmaClient:
         ).raise_for_status()
         return True
 
-    def upload_file(self, path: Path, attribution: str, file_license: str) -> dict[str, dict[str, str]]:
+    def get_filetype(self, path: Path) -> str | None:
+        """Return the BMA filetype (image, video, audio or document) for a local file."""
+        # get mimetype using magic on the first 2kb of the file
+        with path.open("rb") as fh:
+            mimetype = magic.from_buffer(fh.read(2048), mime=True)
+        for filetype, mimetypes in self.settings["filetypes"].items():
+            if mimetype in mimetypes:
+                return filetype
+        return None
+
+    def upload_file(
+        self,
+        path: Path,
+        attribution: str,
+        file_license: str,
+        tags: list[str] | None = None,
+    ) -> dict[str, dict[str, str]]:
         """Upload a file."""
         # get mimetype using magic on the first 2kb of the file
         with path.open("rb") as fh:
@@ -404,6 +420,8 @@ class BmaClient:
                 "license": file_license,
                 "mimetype": mimetype,
             }
+            if tags:
+                data["tags"] = tags
             if filetype == "image":
                 data.update(
                     {
@@ -424,6 +442,12 @@ class BmaClient:
             workpath.symlink_to(path)
 
         return r.json()  # type: ignore[no-any-return]
+
+    def tag_file(self, file_uuid: uuid.UUID, tags: list[str]) -> list[dict[str, str]]:
+        """Apply tags to an existing file (requires curator permissions)."""
+        url = self.base_url + f"/api/v1/json/files/{file_uuid}/tag/"
+        r = self.client.post(url, json={"tags": tags}).raise_for_status()
+        return r.json()["bma_response"]  # type: ignore[no-any-return]
 
     def handle_job(self, job: Job) -> None:
         """Do the thing and upload the result."""
